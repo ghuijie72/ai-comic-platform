@@ -40,6 +40,14 @@ export function getAiAvailability() {
   };
 }
 
+function usesDeepSeekApi(baseUrl: string): boolean {
+  try {
+    return new URL(baseUrl).hostname.toLowerCase() === "api.deepseek.com";
+  } catch {
+    return false;
+  }
+}
+
 function getGenerationPrompt(kind: Exclude<GenerationKind, "image">, project: Project): string {
   const context = [
     `项目名称：${project.title}`,
@@ -132,6 +140,7 @@ export async function generateText(
     config,
     {
       model: config.textModel,
+      ...(usesDeepSeekApi(config.baseUrl) ? { thinking: { type: "disabled" } } : {}),
       messages: [
         {
           role: "system",
@@ -146,14 +155,32 @@ export async function generateText(
   );
 
   const choices = payload.choices;
+  const choice = Array.isArray(choices) ? choices[0] : undefined;
   const message =
-    Array.isArray(choices) && choices.length > 0 && typeof choices[0] === "object"
-      ? (choices[0] as { message?: { content?: unknown } }).message
+    typeof choice === "object" && choice !== null && "message" in choice
+      ? choice.message
       : undefined;
-  if (typeof message?.content !== "string" || !message.content.trim()) {
-    throw new AiServiceError("AI 服务没有返回可用的文本内容。", 502);
+  const content =
+    typeof message === "object" && message !== null && "content" in message
+      ? message.content
+      : undefined;
+  if (typeof content !== "string" || !content.trim()) {
+    const finishReason =
+      typeof choice === "object" && choice !== null && "finish_reason" in choice
+        && typeof choice.finish_reason === "string"
+        ? choice.finish_reason
+        : "未提供";
+    const detail = finishReason === "length"
+      ? "模型输出触及长度上限，请缩短输入或提高输出上限后重试。"
+      : finishReason === "content_filter"
+        ? "模型因内容过滤而结束生成，请调整输入后重试。"
+        : "请检查模型是否支持 Chat Completions 接口。";
+    throw new AiServiceError(
+      `AI 服务没有返回可用的文本内容（结束原因：${finishReason}）。${detail}`,
+      502,
+    );
   }
-  return { text: message.content.trim(), model: config.textModel };
+  return { text: content.trim(), model: config.textModel };
 }
 
 export async function generateImage(
