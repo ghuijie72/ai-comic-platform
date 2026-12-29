@@ -23,10 +23,13 @@ npm run dev
 AI_BASE_URL=https://api.example.com/v1
 AI_API_KEY=your_api_key
 AI_TEXT_MODEL=your_text_model
-AI_IMAGE_MODEL=your_image_model
+
+AI_IMAGE_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+AI_IMAGE_API_KEY=your_ark_api_key
+AI_IMAGE_MODEL=your_ark_image_model_or_endpoint_id
 ```
 
-文本接口需兼容 `/chat/completions`，图片接口需兼容 `/images/generations`。供应商的 Base URL、模型名称和图像响应格式可能不同；此 MVP 支持 Base64 图片响应或 HTTPS 图片 URL。密钥只在服务端使用。更改配置后重启 Next.js。
+文本服务（例如 DeepSeek）与图片服务（豆包/火山方舟）分别配置。文本接口使用 `/chat/completions`；图片接口使用火山方舟 `/api/v3/images/generations`，图片模型需填写方舟控制台提供的模型或接入点 ID。密钥只在服务端使用。更改 `.env.local` 后重启 Next.js。
 
 ## 当前能力与边界
 

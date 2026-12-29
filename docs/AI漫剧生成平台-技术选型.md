@@ -5,7 +5,7 @@
 
 ## 当前仓库进度
 
-`web/` 已实现 Next.js App Router、TypeScript、React 与 Tailwind CSS 工作台，SQLite（better-sqlite3）项目/任务存储，项目创建和编辑，OpenAI 兼容文本/图片调用，以及生成状态和本地图片素材读取。AI 供应商凭证由用户在本机 `.env.local` 配置；仓库不包含密钥。
+`web/` 已实现 Next.js App Router、TypeScript、React 与 Tailwind CSS 工作台，SQLite（better-sqlite3）项目/任务存储，项目创建和编辑，DeepSeek/OpenAI 兼容文本调用、火山方舟豆包图片生成，以及生成状态和本地图片素材读取。AI 供应商凭证由用户在本机 `.env.local` 配置；仓库不包含密钥。
 
 首期任务由 Next.js Node.js 进程内异步执行，不是持久化队列；SQLite 文件和生成图片默认保存在 `web/data/`。未完成任务在服务重启后标记失败。账户认证、多人协作、语音、视频合成、云端对象存储和生产级任务调度尚未实现。此版本仅面向本机单人试用，不应公开暴露。
 
@@ -19,7 +19,7 @@
 | UI | Tailwind CSS、shadcn/ui | 快速搭建工作台、编辑器和状态组件 |
 | 数据库 | SQLite + better-sqlite3（首期已实现） | 项目和任务元数据保存在本机；不使用 Prisma |
 | 媒体文件 | 本地 `data/assets/`（首期）；后续可迁移 S3 兼容存储 | 二进制不写入 SQLite；支持供应商返回的 HTTPS 图片 URL |
-| AI 能力 | 服务端 OpenAI 兼容适配（首期文本/图片） | 凭证不下发浏览器；语音/视频未接入 |
+| AI 能力 | 服务端分离文本与图像供应商（DeepSeek + 火山方舟豆包） | 凭证不下发浏览器；语音/视频未接入 |
 | 长任务 | 进程内异步 worker（首期已实现）；后续再选持久化队列 | API 快速返回任务 ID，但进程重启会中断任务 |
 | 校验与测试 | Route Handler 输入校验、Vitest、ESLint、Next.js build | 覆盖项目数据层与基础构建；端到端自动化测试待补 |
 
@@ -93,7 +93,7 @@ SQLite 的适用边界：
 
 ### 4.3 媒体素材与对象存储
 
-- 当前开发版将 Base64 图片保存到 SQLite 文件旁的 `assets/` 目录。
+- 当前开发版将火山方舟返回的 HTTPS 图片 URL 保存为项目封面；其他兼容供应商返回的 Base64 图片保存到 SQLite 文件旁的 `assets/` 目录。
 - 部署环境使用 S3 兼容对象存储；数据库保存对象 key、类型、大小、状态和关联实体。
 - 上传及生成结果使用私有对象；通过服务端授权或短时有效的签名 URL 访问。
 - 记录素材来源和生成任务关联，支持删除项目时执行素材清理。

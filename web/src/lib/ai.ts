@@ -1,9 +1,11 @@
 import type { GenerationKind, Project } from "@/lib/types";
 
 export type AiConfiguration = {
-  baseUrl: string;
-  apiKey: string;
+  textBaseUrl: string;
+  textApiKey: string;
   textModel: string;
+  imageBaseUrl: string;
+  imageApiKey: string;
   imageModel: string;
 };
 
@@ -18,20 +20,22 @@ export class AiServiceError extends Error {
 }
 
 export function getAiConfiguration(): AiConfiguration {
-  const baseUrl = process.env.AI_BASE_URL?.trim().replace(/\/+$/, "") ?? "";
-  const apiKey = process.env.AI_API_KEY?.trim() ?? "";
+  const textBaseUrl = process.env.AI_BASE_URL?.trim().replace(/\/+$/, "") ?? "";
+  const imageBaseUrl = process.env.AI_IMAGE_BASE_URL?.trim().replace(/\/+$/, "") ?? "";
   return {
-    baseUrl,
-    apiKey,
+    textBaseUrl,
+    textApiKey: process.env.AI_API_KEY?.trim() ?? "",
     textModel: process.env.AI_TEXT_MODEL?.trim() ?? "",
+    imageBaseUrl,
+    imageApiKey: process.env.AI_IMAGE_API_KEY?.trim() ?? "",
     imageModel: process.env.AI_IMAGE_MODEL?.trim() ?? "",
   };
 }
 
 export function getAiAvailability() {
   const config = getAiConfiguration();
-  const textReady = Boolean(config.baseUrl && config.apiKey && config.textModel);
-  const imageReady = Boolean(config.baseUrl && config.apiKey && config.imageModel);
+  const textReady = Boolean(config.textBaseUrl && config.textApiKey && config.textModel);
+  const imageReady = Boolean(config.imageBaseUrl && config.imageApiKey && config.imageModel);
   return {
     textReady,
     imageReady,
@@ -77,7 +81,7 @@ function getGenerationPrompt(kind: Exclude<GenerationKind, "image">, project: Pr
 
 async function postJson(
   url: string,
-  config: AiConfiguration,
+  apiKey: string,
   body: Record<string, unknown>,
   timeoutMs: number,
 ): Promise<Record<string, unknown>> {
@@ -86,7 +90,7 @@ async function postJson(
     response = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${config.apiKey}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
@@ -128,7 +132,7 @@ export async function generateText(
   project: Project,
 ): Promise<{ text: string; model: string }> {
   const config = getAiConfiguration();
-  if (!config.baseUrl || !config.apiKey || !config.textModel) {
+  if (!config.textBaseUrl || !config.textApiKey || !config.textModel) {
     throw new AiServiceError(
       "文本生成尚未配置。请在 web/.env.local 设置 AI_BASE_URL、AI_API_KEY 和 AI_TEXT_MODEL 后重启服务。",
       503,
@@ -136,11 +140,11 @@ export async function generateText(
   }
 
   const payload = await postJson(
-    `${config.baseUrl}/chat/completions`,
-    config,
+    `${config.textBaseUrl}/chat/completions`,
+    config.textApiKey,
     {
       model: config.textModel,
-      ...(usesDeepSeekApi(config.baseUrl) ? { thinking: { type: "disabled" } } : {}),
+      ...(usesDeepSeekApi(config.textBaseUrl) ? { thinking: { type: "disabled" } } : {}),
       messages: [
         {
           role: "system",
@@ -188,22 +192,21 @@ export async function generateImage(
   prompt: string,
 ): Promise<{ model: string; image: { base64?: string; mimeType?: string; externalUrl?: string } }> {
   const config = getAiConfiguration();
-  if (!config.baseUrl || !config.apiKey || !config.imageModel) {
+  if (!config.imageBaseUrl || !config.imageApiKey || !config.imageModel) {
     throw new AiServiceError(
-      "图片生成尚未配置。请在 web/.env.local 设置 AI_BASE_URL、AI_API_KEY 和 AI_IMAGE_MODEL 后重启服务。",
+      "豆包图片生成尚未配置。请在 web/.env.local 设置 AI_IMAGE_BASE_URL、AI_IMAGE_API_KEY 和 AI_IMAGE_MODEL 后重启服务。",
       503,
     );
   }
 
   const payload = await postJson(
-    `${config.baseUrl}/images/generations`,
-    config,
+    `${config.imageBaseUrl}/images/generations`,
+    config.imageApiKey,
     {
       model: config.imageModel,
       prompt: `${prompt}\n\n项目视觉设定：${project.visualStyle || "漫画分镜插画"}。`,
-      n: 1,
-      size: "1024x1024",
-      response_format: "b64_json",
+      size: "2K",
+      response_format: "url",
     },
     180_000,
   );

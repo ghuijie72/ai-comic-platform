@@ -59,7 +59,7 @@ export async function POST(
   const ready = kind === "image" ? ai.imageReady : ai.textReady;
   if (!ready) {
     const required = kind === "image"
-      ? "AI_BASE_URL、AI_API_KEY 和 AI_IMAGE_MODEL"
+      ? "AI_IMAGE_BASE_URL、AI_IMAGE_API_KEY 和 AI_IMAGE_MODEL"
       : "AI_BASE_URL、AI_API_KEY 和 AI_TEXT_MODEL";
     return Response.json(
       { error: `AI 服务尚未配置。请在 web/.env.local 设置 ${required} 后重启服务。` },
