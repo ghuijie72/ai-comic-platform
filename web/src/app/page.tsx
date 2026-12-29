@@ -8,8 +8,6 @@ import type { Project } from "@/lib/types";
 type AiStatus = {
   textReady: boolean;
   imageReady: boolean;
-  textModel: string | null;
-  imageModel: string | null;
 };
 
 async function responseJson<T>(response: Response): Promise<T> {
@@ -124,7 +122,7 @@ export default function Home() {
           <div className="plan-card">
             <span className="plan-icon" aria-hidden="true">✦</span>
             <strong>AI 创作引擎</strong>
-            <p>{textReady ? `文本模型：${ai?.textModel}` : "文本模型未配置；可先创建和编辑项目。"}</p>
+            <p>{textReady ? "文本生成服务已就绪。" : "文本模型未配置；可先创建和编辑项目。"}</p>
             <span className={`connection-state ${textReady ? "connection-ready" : ""}`}>
               <i />{textReady ? "已连接" : "等待配置"}
             </span>

@@ -8,8 +8,6 @@ import type { GenerationKind, GenerationTask, Project, ProjectUpdate } from "@/l
 type AiStatus = {
   textReady: boolean;
   imageReady: boolean;
-  textModel: string | null;
-  imageModel: string | null;
 };
 
 async function responseJson<T>(response: Response): Promise<T> {
@@ -214,7 +212,7 @@ export default function ProjectEditor({ projectId }: { projectId: string }) {
           </div>
           <div className="ai-connection">
             <span className={`connection-dot ${ai?.textReady ? "is-ready" : ""}`} />
-            {ai?.textReady ? `文本模型已配置：${ai.textModel}` : "文本模型未配置"}
+            {ai?.textReady ? "文本生成服务已配置" : "文本模型未配置"}
             <span className="connection-divider">·</span>
             {ai?.imageReady ? "图片模型已配置" : "图片模型未配置"}
           </div>
